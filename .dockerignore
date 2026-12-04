@@ -1,0 +1,74 @@
+
+# Exclude everything by default
+**
+
+# Docker configuration
+!Dockerfile
+!.dockerignore
+
+# Dependencies and application configuration
+!requirements.txt
+!promptgate.yaml
+
+# Backend
+!promptgate/
+promptgate/**
+!promptgate/*.py
+
+# Dashboard
+!dashboard/
+dashboard/**
+!dashboard/*.py
+!dashboard/styles.css
+
+# Streamlit configuration
+!.streamlit/
+.streamlit/**
+!.streamlit/config.toml
+
+# Prompt templates
+!prompts/
+prompts/**
+!prompts/*.txt
+
+# Evaluation dataset
+!testset/
+testset/**
+!testset/cases.jsonl
+
+# Mutation templates
+!experiments/
+experiments/**
+!experiments/mutations_manifest.json
+!experiments/mutated_prompts/
+experiments/mutated_prompts/**
+!experiments/mutated_prompts/*.txt
+
+# Approved benchmark snapshots
+!results/
+results/**
+!results/benchmark_v1/
+!results/benchmark_v1/**
+!results/benchmark_v2/
+!results/benchmark_v2/**
+
+# Explicit private data exclusions
+results/cache/
+results/live_runs/
+results/mutations/
+results/comparison.json
+results/benchmark.json
+results/report.html
+results/report.md
+
+# Additional security exclusions
+**/.env
+**/.env.*
+**/secrets.toml
+**/__pycache__/
+**/*.pyc
+**/*.log
+**/*.tmp
+**/*.bak
+**/*_backup.py
+**/debug_api.py

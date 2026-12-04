@@ -8,11 +8,14 @@ import yaml
 
 from promptgate.evaluation import evaluate_prompts, LIVE_RESULTS
 from promptgate.runner import load_cases
+from promptgate.deployment import is_public_demo
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def render_result(report, prefix='live'):
+    if is_public_demo():
+        return
     result = report['comparison']
     verdict = result['verdict']
     st.subheader('Evaluation results')
@@ -76,7 +79,11 @@ def render_result(report, prefix='live'):
 
 def render_prompt_lab():
     st.subheader('Live Prompt Lab')
-    st.caption('Edit prompts, execute real model evaluations and inspect regressions.')
+    public_demo = is_public_demo()
+    if public_demo:
+        st.caption('Explore prompt templates and compare their differences in public demo mode.')
+    else:
+        st.caption('Edit prompts, execute real model evaluations and inspect regressions.')
     manifest = json.loads((ROOT / 'experiments/mutations_manifest.json').read_text(encoding='utf-8'))
     templates = {'Current candidate': ROOT / 'prompts/candidate.txt'}
     templates.update({f"{m['id']} — {m['name']}": ROOT / 'experiments/mutated_prompts' / f"{m['id']}.txt" for m in manifest})
@@ -96,6 +103,9 @@ def render_prompt_lab():
             st.code(diff, language='diff')
         else:
             st.info('Prompts are identical.')
+    if public_demo:
+        st.info('Public demo mode: live LLM evaluations are available locally only. Explore saved results in the benchmark dashboard. No API calls are made here.')
+        return
     cfg = yaml.safe_load((ROOT / 'promptgate.yaml').read_text(encoding='utf-8'))
     cases = load_cases(ROOT / 'testset/cases.jsonl')
     a, b, c = st.columns(3)
@@ -128,6 +138,9 @@ def render_prompt_lab():
 
 def render_live_registry():
     st.subheader('Live experiments')
+    if is_public_demo():
+        st.info('Live experiment history is available in local mode only.')
+        return
     reports = {}
     for path in sorted(LIVE_RESULTS.glob('*/comparison.json'), reverse=True):
         try:
@@ -146,4 +159,3 @@ def render_live_registry():
         a.code(reports[rid]['baseline_prompt'], language=None)
         b.code(reports[rid]['candidate_prompt'], language=None)
     render_result(reports[rid], prefix='registry')
-

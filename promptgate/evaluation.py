@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -7,6 +6,7 @@ import os
 
 import yaml
 
+from .deployment import is_public_demo
 from .runner import load_cases, run_suite
 from .compare import compare
 from .report import write_html, write_markdown
@@ -40,6 +40,11 @@ def evaluate_prompts(
     critical_only=False,
     progress_callback=None,
 ):
+
+    if is_public_demo():
+        raise RuntimeError(
+            "Live evaluations are disabled in public demo mode."
+        )
 
     def notify(progress, message):
         if progress_callback is not None:
