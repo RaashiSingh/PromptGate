@@ -4,7 +4,11 @@
 
 **Detect regressions. Validate changes. Ship prompts with confidence.**
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-Evaluation_Studio-FF4B4B?logo=streamlit&logoColor=white) ![Tests](https://img.shields.io/badge/Local_tests-398_passed-22863a) ![Coverage](https://img.shields.io/badge/Backend_coverage-100%25-22863a)
+[![Live demo](https://img.shields.io/badge/Live_demo-Render-46E3B7?logo=render&logoColor=black)](https://promptgate-pq1v.onrender.com) ![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
+
+**[Explore the public evaluation studio](https://promptgate-pq1v.onrender.com)** — no API key required. The free hosting instance may take 50 seconds or more to wake after inactivity. The public demo uses saved benchmark evidence and editable prompt comparisons; live inference is available locally only.
+
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-Evaluation_Studio-FF4B4B?logo=streamlit&logoColor=white) ![Tests](https://img.shields.io/badge/Local_tests-417_passed-22863a) ![Coverage](https://img.shields.io/badge/Backend_coverage-100%25-22863a)
 [![PromptGate CI](https://github.com/RaashiSingh/PromptGate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RaashiSingh/PromptGate/actions/workflows/ci.yml)
 
 
@@ -19,8 +23,10 @@ Unlike an LLM chatbot, PromptGate focuses on **testing the behavior of AI system
 | Regression detection (controlled V2 benchmark) | **12/12 (100%)** |
 | Harmless changes accepted (V2) | **2/2** |
 | Observed false alarm rate (V2) | **0/2 (0%)** |
-| Planned API call reduction (V2) | **46.43%** |
-| Automated backend tests | **398 passed** |
+| Planned API call reduction (V2) | **46.43% (130 calls saved)** |
+| Completed mutations / execution errors (V2) | **14/14 / 0** |
+| Baseline cache hit rate (V2) | **92.9%** |
+| Automated backend tests | **417 passed** |
 | Backend statement / branch coverage | **100% / 100%** |
 | Evaluation corpus | **33 cases** |
 | Controlled prompt mutations | **14** |
@@ -47,6 +53,7 @@ PromptGate addresses this gap with a measurable evaluation workflow: define expe
 - **Interactive evaluation studio:** edit prompts, inspect differences, run evaluations and review individual responses using Streamlit.
 - **Operational metrics:** track latency, token usage, API errors, planned calls and estimated costs where pricing is configured.
 - **Automation:** expose CLI exit codes, machine-readable results and a GitHub Actions backend test workflow.
+- **Containerized deployment:** run the evaluation studio in Docker and publish a restricted public demo on Render.
 
 ## Architecture
 
@@ -85,6 +92,7 @@ The diagram represents the logical evaluation flow across the CLI and dashboard;
 | Separate ERROR verdict | Provider failures must not be mistaken for evidence of a genuine behavioral regression. |
 | Versioned benchmark evidence | Preserve experimental configurations and results for comparison. |
 | Concurrent inference and retries | Improve execution efficiency and accommodate transient provider failures; rate limits remain a constraint. |
+| Public demo mode | Disable live inference and private live-run history on the shared host; no provider credentials required. |
 | Mocked automated tests | Verify backend behavior without requiring credentials or consuming inference quota in CI. |
 
 ## How the quality gate works
@@ -108,7 +116,7 @@ The score is the aggregate test pass rate, not a calibrated probability of model
 
 ## Evaluation studio
 
-The Streamlit dashboard provides six workspaces for inspecting historical benchmarks and performing live prompt experiments.
+The Streamlit dashboard provides six workspaces for inspecting historical benchmarks and performing live prompt experiments locally. The hosted demo supports saved benchmark exploration and prompt editing/diffs, but disables live evaluations and private live-run history.
 
 ### Live Prompt Lab
 
@@ -201,6 +209,7 @@ This calculation compares planned calls before retries. It is not a measured wal
 | Dashboard and visualization | Streamlit, Plotly, CSS |
 | Testing | Pytest, pytest-cov |
 | Automation and version control | Git, GitHub Actions |
+| Containerization and hosting | Docker, Render |
 | Persistence and reports | JSON, HTML, Markdown, local filesystem cache |
 
 ## Getting started
@@ -275,9 +284,49 @@ python experiments/benchmark.py
 
 Review the benchmark script's settings for case limit, repeats, cooldown and resume behavior before execution. New working results are generated separately from the archived benchmark versions. Preserve existing evidence before modifying experiment settings.
 
+## Docker and cloud deployment
+
+### Run the public demo locally with Docker
+
+From the repository root, with Docker running:
+
+```bash
+docker build -t promptgate:demo .
+docker run --rm -p 127.0.0.1:7860:7860 promptgate:demo
+```
+
+Open http://localhost:7860. The container defaults to public demo mode and does not require an LLM API key. For full live evaluation functionality, use the local Python setup above.
+
+### Deployment architecture
+
+```mermaid
+flowchart LR
+    A[GitHub main branch] --> B[GitHub Actions backend checks]
+    B -->|Passing checks| C[Render auto-deploy configuration]
+    C --> D[Docker build and container startup]
+    D --> E[Streamlit public demo]
+    E --> F[Saved V1 and V2 benchmarks]
+    E --> G[Browser users]
+```
+
+The first Render deployment succeeded. Subsequent automatic deployments are configured to run after CI checks pass; a subsequent end-to-end automatic deployment has not yet been verified.
+
+| Render setting | Configuration |
+|---|---|
+| Runtime | Docker |
+| Dockerfile | `Dockerfile` |
+| Build context | Repository root (`.`) |
+| Instance | Free, 0.1 CPU, 512 MB RAM |
+| Port | `7860` |
+| Health check | `/_stcore/health` |
+| Public demo | `PROMPTGATE_PUBLIC_DEMO=true` |
+| Auto-deploy | After CI checks pass |
+
+The Docker image runs as a non-root user and uses `.dockerignore` to restrict build inputs. Public demo mode blocks live evaluations at both the dashboard and evaluation-service layers and hides private live-run history. These controls are scoped to the intended public dashboard, not a comprehensive security audit. No LLM API credentials are needed on Render.
+
 ## Automated tests and CI
 
-The backend test suite covers scoring, comparison, caching, runner behavior, LLM integration through mocks, report generation, evaluation orchestration and CLI behavior.
+The backend test suite covers scoring, comparison, caching, runner behavior, LLM integration through mocks, report generation, evaluation orchestration, CLI behavior and public demo deployment protections.
 
 ```bash
 python -m pytest -q --cov=promptgate --cov-branch --cov-report=term-missing --cov-fail-under=95
@@ -287,12 +336,12 @@ Recorded local results:
 
 | Measure | Result |
 |---|---:|
-| Tests passed | 398 |
-| Statements covered | 411/411 |
-| Branches covered | 144/144 |
+| Tests passed | 417 |
+| Statements covered | 417/417 |
+| Branches covered | 146/146 |
 | Minimum CI coverage threshold | 95% |
 
-The GitHub Actions workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) is configured to run backend checks on pushes and pull requests targeting `main`. The local checks have passed; remote workflow verification is a release step. The workflow tests application code rather than continuously running paid live LLM evaluations.
+The GitHub Actions workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) is configured to run backend checks on pushes and pull requests targeting `main`. Local checks have passed and GitHub checks succeeded for the deployment commit. The workflow tests application code rather than continuously running paid live LLM evaluations.
 
 Coverage measures exercised code paths, not the absence of defects or the accuracy of an LLM.
 
@@ -301,6 +350,8 @@ Coverage measures exercised code paths, not the absence of defects or the accura
 ```text
 PromptGate/
 ├── .github/workflows/ci.yml    # Automated backend checks
+├── .dockerignore              # Docker build exclusions
+├── Dockerfile                 # Container build and startup
 ├── .streamlit/config.toml      # Dashboard configuration
 ├── dashboard/                 # Streamlit application and Prompt Lab
 ├── docs/images/               # Dashboard evidence
@@ -310,6 +361,7 @@ PromptGate/
 │   ├── runner.py              # Evaluation execution
 │   ├── scoring.py             # Structured response validation
 │   ├── compare.py             # Regression decisions
+│   ├── deployment.py          # Public demo mode
 │   ├── evaluation.py          # Evaluation orchestration
 │   ├── report.py              # Report generation
 │   └── cli.py                 # Command-line interface and baseline cache
@@ -333,10 +385,11 @@ PromptGate is a working portfolio prototype, not an independently validated prod
 - Deterministic scoring is appropriate for the structured task but does not establish general semantic quality. Future extensions could include task-specific semantic checks and calibrated human-reviewed evaluations.
 - Cache reuse assumes compatible evaluation conditions. Provider-side model changes can still make older baseline outputs stale.
 - Local cost estimates depend on configured pricing; unpriced model usage should not be interpreted as universally free inference.
+- The free hosted demo can experience cold starts and resource constraints. Live inference is intentionally local-only; the hosted dashboard is not a production multi-user inference service.
 - Future release work includes dependency locking, dashboard integration tests, provider-aware error handling, artifact retention and opt-in live regression checks in CI.
 
 ## What this project demonstrates
 
-PromptGate brings together LLM integration, evaluation dataset design, mutation testing, regression policies, caching, concurrent inference, experiment analysis, automated software testing and interactive debugging.
+PromptGate brings together LLM integration, evaluation dataset design, mutation testing, regression policies, caching, concurrent inference, experiment analysis, automated software testing, interactive debugging, Docker containerization and cloud deployment.
 
 The central principle is simple: **prompt changes should be evaluated with evidence, not accepted on intuition alone.**
